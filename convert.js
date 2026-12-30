@@ -5,7 +5,6 @@ const BLOCKS = new Set(["p", "div", "section", "article", "h1", "h2", "h3", "h4"
 const SKIP = new Set(["script", "style", "template", "button", "input", "nav", "noscript", "link", "meta"]);
 const MEDIA = new Set(["iframe", "video", "audio", "embed", "object"]);
 const ALIGN = { left: "left", center: "center", right: "right" };
-const RULE = '#align(center, line(length: 30%, stroke: 0.6pt + rule))';
 
 // JSON strings are valid Typst strings except for \uXXXX, \b and \f.
 const str = value => `"${String(value).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
@@ -56,12 +55,13 @@ function convert(html, { base, images = {}, language = null }) {
     if (!info) {
       const url = safeUrl(src, base);
       const name = escapeText(node.getAttribute("alt") || src);
-      return url && !linked ? `#link(${str(url)})[${name}];` : name;
+      return url && !linked ? `#external(${str(url)})[${name}];` : name;
     }
     const wanted = parseFloat(node.getAttribute("width")) || info.width;
-    const width = wanted * 0.75;
     const ratio = info.height / info.width;
-    if (width > 150 || width * ratio > 60) {
+    // The page scales the site's 18px text to 10.5pt, and its pictures alike.
+    const width = wanted * 10.5 / 18;
+    if (wanted > 200 || wanted * ratio > 80) {
       return `#picture(${str(info.file)}, ${pt(width)}, ${+ratio.toFixed(5)}, ${alt});`;
     }
     return `#icon(${str(info.file)}, ${pt(width)}, ${alt});`;
@@ -72,7 +72,7 @@ function convert(html, { base, images = {}, language = null }) {
     const box = svg?.getAttribute("viewBox")?.trim().split(/[\s,]+/).map(Number);
     if (!box || box.length !== 4 || box.some(Number.isNaN) || !box[2] || !box[3]) return escapeText(node.text);
     // MathJax draws 1000 units per em with the baseline at y = 0.
-    let source = svg.toString().replace(/currentColor/g, "#26241f")
+    let source = svg.toString().replace(/currentColor/g, "#312f2b")
       // Its hairline outline prints as bold in viewers with a minimum line width.
       .replace(/stroke-width: ?3;?/g, "stroke-width: 0;");
     if (!/^<svg[^>]*\sxmlns=/.test(source)) source = source.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
@@ -94,24 +94,26 @@ function convert(html, { base, images = {}, language = null }) {
     const href = node.getAttribute("href");
     if (node.classList.contains("footnote-backref")) return "";
     const body = inline(node, true);
+    if (node.classList.contains("tag")) return `#pill[${body.trim()}];`;
     if (!href || !body.trim()) return body;
     if (href.startsWith("#")) {
       let id = href.slice(1);
       try { id = decodeURIComponent(id); } catch {}
       // A heading may follow the link, so test the ids of the whole note.
       if (ids.has(id) && root.querySelectorAll("h1,h2,h3,h4,h5,h6").some(h => h.id === id)) {
-        return `#link(label(${str(`id-${id}`)}))[${body}];`;
+        return `#internal(label(${str(`id-${id}`)}))[${body}];`;
       }
     }
     // Dead wikilinks point to the site's 404 page. Keep only their text.
     if (node.classList.contains("is-unresolved")) return body;
-    let url = safeUrl(href, base);
-    if (url && language && new URL(url).origin === new URL(base).origin) {
-      const local = new URL(url);
-      local.searchParams.set("lang", language);
-      url = local.href;
-    }
-    return url ? `#link(${str(url)})[${body}];` : body;
+    const url = safeUrl(href, base);
+    if (!url) return body;
+    const target = new URL(url);
+    const local = target.origin === new URL(base).origin;
+    if (local && language) target.searchParams.set("lang", language);
+    // A linked picture needs neither an underline nor the external-link sign.
+    const call = node.querySelector("img") ? "link" : local ? "internal" : "external";
+    return `#${call}(${str(target.href)})[${body}];`;
   }
 
   function inlineNode(node, linked) {
@@ -129,8 +131,9 @@ function convert(html, { base, images = {}, language = null }) {
       case "del": case "s": case "strike": return wrap("strike");
       case "u": case "ins": return wrap("underline");
       case "sub": return wrap("sub");
-      case "mark": return wrap("highlight(fill: rgb(\"#f3e3b5\"))");
-      case "code": case "kbd": case "samp": case "tt": return `#raw(${str(node.text)});`;
+      case "mark": return wrap("highlight(fill: blush)");
+      case "kbd": return `#key(${str(node.text)});`;
+      case "code": case "samp": case "tt": return `#raw(${str(node.text)});`;
       case "sup": {
         const link = node.classList.contains("footnote-ref") && node.querySelector("a");
         return (link && footnote(link.getAttribute("href")?.slice(1))) || wrap("super");
@@ -148,7 +151,7 @@ function convert(html, { base, images = {}, language = null }) {
     if (MEDIA.has(name)) {
       const src = node.getAttribute("src") || node.querySelector("source")?.getAttribute("src") || node.getAttribute("data");
       const url = src && safeUrl(src, base);
-      return url ? `#link(${str(url)})[${escapeText(decodeURI(url))}];` : "";
+      return url ? `#external(${str(url)})[${escapeText(decodeURI(url))}];` : "";
     }
     if (SKIP.has(name) || node.hasAttribute("hidden")) return "";
     if (BLOCKS.has(name)) return `\n\n${block(node)}\n\n`;
@@ -181,7 +184,7 @@ function convert(html, { base, images = {}, language = null }) {
       const cellsOut = render(row).join(", ");
       return index === 0 && headed ? `table.header(${cellsOut})` : cellsOut;
     }).filter(Boolean);
-    return `#align(center, table(columns: ${columns}, align: left, ${parts.join(", ")}))`;
+    return `#grid-table(columns: ${columns}, ${parts.join(", ")})`;
   }
 
   function callout(node) {
@@ -221,7 +224,7 @@ function convert(html, { base, images = {}, language = null }) {
         return `#codeblock(${lang ? str(lang) : "none"}, ${str(source)})`;
       }
       case "table": return table(node);
-      case "hr": return node.classList.contains("footnotes-sep") ? "" : RULE;
+      case "hr": return node.classList.contains("footnotes-sep") ? "" : "#rule";
       case "summary": return `#strong[${tidy(inline(node))}]`;
     }
     return blocks(node);

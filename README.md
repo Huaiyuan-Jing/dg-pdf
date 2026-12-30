@@ -20,11 +20,17 @@ into `src/plugins/pdf-export/` in a plugin-enabled Digital Garden template. Run
 ## What readers get
 
 A **Download PDF** link appears below the dates of each note. The PDF has the
-title, date, tags, page numbers and the address of the note. It always uses dark
-text on white paper, regardless of the garden's color mode. Navigation, graph,
-backlinks and buttons are left out. Callouts, including collapsed ones, are
-printed open. Headings stay with their text. Code blocks and callouts move to
-the next page rather than break, unless they are longer than 45% of a page.
+garden's logo and name, the title, date, tags, page numbers and the address of
+the note. Navigation, graph, backlinks and buttons are left out. Callouts,
+including collapsed ones, are printed open. Headings stay with their text. Code
+blocks and callouts move to the next page rather than break, unless they are
+longer than 45% of a page.
+
+The page looks like the light mode of [the garden it was made
+for](https://digitalgarden-one-lemon.vercel.app), whichever color mode the reader
+uses. That covers fonts, type sizes, colors, tag pills, links, callouts, quotes,
+tables and code. It does not follow your own theme: to change the look, edit the
+values at the top of `article.typ`.
 
 With [Bilingual](https://github.com/Huaiyuan-Jing/dg-bilingual) installed, each
 translation gets its own PDF, and the link follows the language the reader has
@@ -32,6 +38,7 @@ selected. Tag names use the same optional dictionary, `src/site/_data/bilingual.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
+| `background` | `warm` | `warm` prints on the garden's paper color, `white` on plain white |
 | `paper` | `a4` | `a4` or `us-letter` |
 | `stripDatePrefix` | `true` | Print “2026-07-07 2253 NixOS for developers” as “NixOS for developers”, dated July 7, 2026 |
 
@@ -44,7 +51,7 @@ The plugin reads the finished HTML of a note, so it sees what other plugins
 have rendered. `convert.js` translates it to Typst, `article.typ` holds the page
 design, and `toolchain.js` provides the compiler and fonts.
 
-The first build downloads about 52 MB: the Typst compiler and the fonts in
+The first build downloads about 61 MB: the Typst compiler and the fonts in
 `toolchain.json`. Each file is pinned to a version and verified by SHA-256.
 Downloads and finished PDFs are cached in `.vercel/cache/pdf-export` on Vercel
 and in `.cache/pdf-export` elsewhere. Only changed notes are typeset again.
@@ -61,12 +68,14 @@ build log for `[plugins] pdf-export:` warnings.
 - The home page has no link, since it uses a different layout.
 - Emoji are printed in black and white.
 
-## Fonts
+## Fonts and icons
 
-Source Serif 4, Source Code Pro, Noto Serif SC, Noto Sans SC and Noto Emoji are
-licensed under the [SIL Open Font License 1.1](https://openfontlicense.org),
-which permits embedding in documents. PDFs contain only the characters they
-use. The font files are not part of this repository.
+Tinos, Cousine, Inter, Noto Serif SC, Noto Sans SC and Noto Emoji are licensed
+under the [SIL Open Font License 1.1](https://openfontlicense.org), which permits
+embedding in documents. PDFs contain only the characters they use. The font
+files are not part of this repository. The callout and link icons come from
+[Lucide](https://lucide.dev), under the terms in
+[LICENSE-lucide](LICENSE-lucide).
 
 ## Development
 

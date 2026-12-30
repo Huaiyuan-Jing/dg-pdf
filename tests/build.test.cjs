@@ -121,8 +121,11 @@ test("note text never becomes Typst code", () => {
 
 test("links, footnotes, callouts and code", () => {
   assert.equal(typst('<p><a href="/b/#c">b</a></p>', { language: "zh" }),
-    '#link("https://garden.example/b/?lang=zh#c")[b];');
-  assert.equal(typst('<p><a href="https://x.example/">x</a></p>', { language: "zh" }), '#link("https://x.example/")[x];');
+    '#internal("https://garden.example/b/?lang=zh#c")[b];');
+  assert.equal(typst('<p><a href="https://x.example/">x</a></p>', { language: "zh" }), '#external("https://x.example/")[x];');
+  assert.equal(typst('<p><a href="https://x.example/"><img src="/i.png"></a></p>',
+    { images: { "/i.png": { file: "/i.png", width: 90, height: 30 } } }), '#link("https://x.example/")[#icon("/i.png", 52.5pt, "");];');
+  assert.equal(typst('<p>a <a class="tag" data-content="#x">#x</a></p>'), 'a #pill[\\#x];');
   assert.equal(typst('<p><a class="internal-link is-unresolved" href="/404">gone</a></p>'), "gone");
   assert.equal(typst('<p>a<sup class="footnote-ref"><a href="#fn1">[1]</a></sup></p><hr class="footnotes-sep">' +
     '<section class="footnotes"><ol><li id="fn1" class="footnote-item"><p>note <a href="#fnref1" class="footnote-backref">↩</a></p></li></ol></section>'),
@@ -134,9 +137,16 @@ test("links, footnotes, callouts and code", () => {
 
 test("large pictures stand alone, badges stay in the line, unknown ones become links", () => {
   const images = { "/big.jpg": { file: "/i/big.jpg", width: 1000, height: 500 }, "/cc.png": { file: "/i/cc.png", width: 88, height: 31 } };
-  assert.equal(typst('<p><img src="/big.jpg" alt="b">Text</p>', { images }), '#picture("/i/big.jpg", 750pt, 0.5, "b");Text');
-  assert.equal(typst('<p><img src="/cc.png" alt="cc"></p>', { images }), '#icon("/i/cc.png", 66pt, "cc");');
-  assert.equal(typst('<p><img src="/no.png" alt="no"></p>'), '#link("https://garden.example/no.png")[no];');
+  assert.equal(typst('<p><img src="/big.jpg" alt="b">Text</p>', { images }), '#picture("/i/big.jpg", 583.333pt, 0.5, "b");Text');
+  assert.equal(typst('<p><img src="/cc.png" alt="cc"></p>', { images }), '#icon("/i/cc.png", 51.333pt, "cc");');
+  assert.equal(typst('<p><img src="/no.png" alt="no"></p>'), '#external("https://garden.example/no.png")[no];');
+});
+
+test("an unknown background falls back to the garden's", async t => {
+  const g = garden(t, { overrides: { background: "pink", paper: "us-letter" } });
+  await g.render("<p>One</p>");
+  assert.ok(g.sources[0].includes('paper: "us-letter", background: "warm"'));
+  assert.deepEqual(g.warnings, ['[plugins] pdf-export: Unknown background "pink"; using warm']);
 });
 
 test("dates keep the author's calendar day", () => {

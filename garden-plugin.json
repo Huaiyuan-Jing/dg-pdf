@@ -10,6 +10,7 @@
   },
   "styles": ["button.css"],
   "settings": [
+    {"key":"background","name":"Page background (warm or white)","type":"text","default":"warm"},
     {"key":"paper","name":"Paper size (a4 or us-letter)","type":"text","default":"a4"},
     {"key":"stripDatePrefix","name":"Remove date prefixes such as “2026-07-07 2253” from PDF titles","type":"boolean","default":true}
   ]

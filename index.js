@@ -8,6 +8,7 @@ const toolchain = require("./toolchain.js");
 // The template's own probe also uses the copy of sharp that eleventy-img loads.
 const decodable = file => require(path.resolve("src/helpers/imageFormat.js")).isDecodableImage(file);
 const PAPERS = ["a4", "us-letter"];
+const BACKGROUNDS = ["warm", "white"];
 const MARKER = /<div class="?pdf-export"? data-note="?([\w+/=-]+)"?>\s*<\/div>/;
 const DATE_PREFIX = /^(\d{4}-\d{2}-\d{2})(?:[ _T-]\d{4})?\s+(?=\S)/;
 const LABELS = { en: "Download PDF", zh: "下载 PDF" };
@@ -36,6 +37,7 @@ function describe(data, page) {
     created: data["dg-note-properties"]?.created || data.created,
     tags: tags.filter(tag => tag !== "gardenEntry" && tag !== "note").map(String),
     site: data.meta?.siteName || "",
+    logo: data.meta?.siteLogoPath || "",
     base: data.meta?.siteBaseUrl || "",
     lang: data.lang || data["dg-note-properties"]?.lang || data.meta?.mainLanguage || "en",
     languages: bilingual ? [bilingual.primaryLanguage, bilingual.secondaryLanguage] : [],
@@ -65,8 +67,13 @@ function versions(html, note) {
 module.exports = {
   versions, day,
   setupEleventy(config, { settings = {}, pluginDir = __dirname }) {
-    const paper = PAPERS.includes(settings.paper) ? settings.paper : PAPERS[0];
-    if (settings.paper && settings.paper !== paper) warn(`Unknown paper size "${settings.paper}"; using ${paper}`);
+    const choose = (key, options) => {
+      if (options.includes(settings[key])) return settings[key];
+      if (settings[key]) warn(`Unknown ${key} "${settings[key]}"; using ${options[0]}`);
+      return options[0];
+    };
+    const paper = choose("paper", PAPERS);
+    const background = choose("background", BACKGROUNDS);
     const template = fs.readFileSync(path.join(pluginDir, "article.typ"), "utf8");
     const cache = toolchain.cacheRoot();
     const root = process.cwd();
@@ -89,10 +96,9 @@ module.exports = {
       return result;
     }
 
-    async function prepareImages(node, input) {
+    async function prepareImages(sources, input) {
       const images = {};
-      for (const img of node.querySelectorAll("img")) {
-        const src = img.getAttribute("src") || "";
+      for (const src of sources) {
         if (images[src] || !src.startsWith("/") || src.startsWith("//")) continue;
         try {
           const file = path.join(root, input, decodeURIComponent(src.split(/[?#]/)[0]));
@@ -129,7 +135,8 @@ module.exports = {
         date = day(note.title.match(DATE_PREFIX)?.[1]) || date;
       }
       const href = version.paired ? `${url}?lang=${version.lang}` : url;
-      const images = await prepareImages(version.root, input);
+      const pictures = version.root.querySelectorAll("img").map(img => img.getAttribute("src") || "");
+      const images = await prepareImages([note.logo, ...pictures], input);
       const body = convert(version.root, { base: url, images, language: version.paired ? version.lang : null });
       const source = `${template}
 #show: article.with(
@@ -137,7 +144,8 @@ module.exports = {
   date: ${date ? `datetime(year: ${date[0]}, month: ${date[1]}, day: ${date[2]})` : "none"},
   date-text: ${date ? str(formatDay(date, version.lang)) : "none"},
   tags: ${list(note.tags.map(tag => str(note.dictionary[version.lang]?.[tag] || tag)))},
-  url: ${str(decodeURI(url))}, href: ${str(href)}, paper: ${str(paper)},
+  url: ${str(decodeURI(url))}, href: ${str(href)}, paper: ${str(paper)}, background: ${str(background)},
+  logo: ${images[note.logo] ? str(images[note.logo].file) : "none"},
 )
 
 ${body}
