@@ -38,9 +38,12 @@ selected. Tag names use the same optional dictionary, `src/site/_data/bilingual.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `background` | `warm` | `warm` prints on the garden's paper color, `white` on plain white |
+| `background` | `warm` | `warm` uses the garden's warm paper color; `white` uses plain white, which suits printing |
 | `paper` | `a4` | `a4` or `us-letter` |
 | `stripDatePrefix` | `true` | Print “2026-07-07 2253 NixOS for developers” as “NixOS for developers”, dated July 7, 2026 |
+
+PDFs have the warm paper color unless you set `background` to `white`. Everything
+else, from fonts to callouts, looks the same in both.
 
 Without a date in the title, the PDF uses the note property `created`, then the
 creation date that Digital Garden publishes.
