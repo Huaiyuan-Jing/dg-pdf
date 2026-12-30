@@ -1,0 +1,16 @@
+{
+  "id": "pdf-export",
+  "name": "PDF Export",
+  "version": "0.1.0",
+  "description": "Typeset every note as a downloadable PDF at build time.",
+  "author": "Huaiyuan Jing",
+  "hooks": "index.js",
+  "slots": {
+    "notes.header": "templates/button.njk"
+  },
+  "styles": ["button.css"],
+  "settings": [
+    {"key":"paper","name":"Paper size (a4 or us-letter)","type":"text","default":"a4"},
+    {"key":"stripDatePrefix","name":"Remove date prefixes such as “2026-07-07 2253” from PDF titles","type":"boolean","default":true}
+  ]
+}

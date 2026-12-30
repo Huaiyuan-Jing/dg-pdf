@@ -1,0 +1,2 @@
+{#- A marker only. The build replaces it with links once the PDFs exist. -#}
+{% if pdfExportReady %}<div class="pdf-export" data-note="{{ page | pdfExportNote }}"></div>{% endif %}

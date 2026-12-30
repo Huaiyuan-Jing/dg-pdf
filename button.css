@@ -1,0 +1,14 @@
+.pdf-export {margin-top:.6em}
+.pdf-export a {
+  display:inline-flex; align-items:center; gap:4px; min-height:28px;
+  color:var(--text-muted); font-size:.85em; text-decoration:none;
+}
+.pdf-export a:hover {color:var(--text-accent); text-decoration:underline; text-underline-offset:4px}
+.pdf-export a:focus-visible {outline:2px solid currentColor; outline-offset:3px}
+.pdf-export svg {width:18px; height:18px; flex-shrink:0}
+@media(max-width:999px) {
+  .pdf-export a {min-height:44px}
+}
+@media print {
+  .pdf-export {display:none}
+}
